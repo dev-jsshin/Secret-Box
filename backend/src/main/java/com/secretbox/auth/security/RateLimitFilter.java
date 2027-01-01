@@ -24,7 +24,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * 인메모리 토큰 버킷 기반 rate limit. Redis 불필요 — 단일 호스트 자가 호스팅 전제.
  *
  * 정책:
- *   /auth/login(-2fa)        : IP 분당 10회 + 이메일 분당 5회
+ *   /auth/login(-2fa)        : IP 분당 10회 (계정별 제한은 LoginRateLimiter)
  *   /auth/register           : IP 분당 5회
  *   /auth/pre-login          : IP 분당 30회
  *   /auth/refresh            : IP 분당 30회
@@ -41,21 +41,20 @@ public class RateLimitFilter extends OncePerRequestFilter {
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     private final Map<String, Bucket> bucketsByIp = new ConcurrentHashMap<>();
-    private final Map<String, Bucket> bucketsByEmail = new ConcurrentHashMap<>();
 
-    private record Policy(String pathPrefix, int ipLimit, int emailLimit) {
+    private record Policy(String pathPrefix, int ipLimit) {
         boolean matches(String path) {
             return path.startsWith(pathPrefix);
         }
     }
 
     private static final List<Policy> POLICIES = List.of(
-        new Policy("/api/v1/auth/login-2fa", 10, 5),
-        new Policy("/api/v1/auth/login",     10, 5),
-        new Policy("/api/v1/auth/register",   5, 0),  // email-key 없음 (가입 전이라)
-        new Policy("/api/v1/auth/pre-login", 30, 0),
-        new Policy("/api/v1/auth/refresh",   30, 0),
-        new Policy("/api/v1/users/me/password", 5, 0)
+        new Policy("/api/v1/auth/login-2fa", 10),
+        new Policy("/api/v1/auth/login",     10),
+        new Policy("/api/v1/auth/register",   5),
+        new Policy("/api/v1/auth/pre-login", 30),
+        new Policy("/api/v1/auth/refresh",   30),
+        new Policy("/api/v1/users/me/password", 5)
     );
 
     @Override
@@ -80,10 +79,6 @@ public class RateLimitFilter extends OncePerRequestFilter {
             writeRateLimited(response, retryAfter(ipBucket));
             return;
         }
-
-        // 이메일 기반 limit는 login 류만 — 요청 본문에서 이메일을 안 읽고 헤더로 받지도 않으므로
-        // 실용적으로 IP-key + 짧은 이메일 limit 조합이 충분. 본문 파싱은 비용 큼.
-        // (필요시 별도 인터셉터에서 본문 파싱 후 적용 — 향후 확장)
 
         chain.doFilter(request, response);
     }

@@ -7,6 +7,7 @@ import com.secretbox.auth.dto.PreLoginResponse;
 import com.secretbox.auth.dto.RefreshResponse;
 import com.secretbox.auth.dto.RegisterRequest;
 import com.secretbox.auth.dto.RegisterResponse;
+import com.secretbox.auth.security.LoginRateLimiter;
 import com.secretbox.audit.domain.AuditAction;
 import com.secretbox.audit.service.AuditLogService;
 import com.secretbox.common.exception.ApiException;
@@ -44,6 +45,7 @@ public class AuthService {
     private final RefreshTokenService refreshTokenService;
     private final TwoFactorService twoFactorService;
     private final LoginAttemptService loginAttemptService;
+    private final LoginRateLimiter loginRateLimiter;
     private final AuditLogService auditLog;
     private final Argon2 argon2 = Argon2Factory.create(Argon2Factory.Argon2Types.ARGON2id);
 
@@ -156,6 +158,7 @@ public class AuthService {
 
     @Transactional
     public LoginResponse login(LoginRequest req, String userAgent, String ipAddress, String deviceId) {
+        loginRateLimiter.checkPassword(req.email());
         User user = userRepository.findByEmail(req.email())
             .orElseThrow(() -> invalidCredentials());
 
@@ -211,6 +214,7 @@ public class AuthService {
     public LoginResponse loginTwoFactor(String twoFactorToken, String code,
                                         String userAgent, String ipAddress, String deviceId) {
         UUID userId = parseTwoFactorToken(twoFactorToken);
+        loginRateLimiter.checkTwoFactor(userId);
         User user = userRepository.findById(userId).orElseThrow(this::invalidCredentials);
 
         var verify = twoFactorService.verifyForLogin(userId, code);

@@ -26,25 +26,26 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @ActiveProfiles("test")
 public abstract class ApiTestSupport {
 
-    protected static final String EMAIL = "alice@example.com";
     protected static final String AUTH_HASH = base64("auth-hash");
     protected static final String WRONG_HASH = base64("wrong-hash");
 
-    private static final AtomicInteger IP_SEQUENCE = new AtomicInteger();
+    private static final AtomicInteger SEQUENCE = new AtomicInteger();
 
     @Autowired protected MockMvc mvc;
     @Autowired protected ObjectMapper json;
     @Autowired protected UserRepository users;
     @Autowired private JdbcTemplate jdbc;
 
-    /** IP별 요청 제한이 테스트끼리 섞이지 않도록 테스트마다 다른 IP를 쓴다. */
+    /** 요청 제한이 테스트끼리 섞이지 않도록 테스트마다 다른 IP와 이메일을 쓴다. */
     protected String ip;
+    protected String email;
 
     @BeforeEach
     void reset() {
         jdbc.execute("TRUNCATE users CASCADE");
-        int n = IP_SEQUENCE.incrementAndGet();
+        int n = SEQUENCE.incrementAndGet();
         ip = "10.0." + n / 256 + "." + n % 256;
+        email = "alice" + n + "@example.com";
     }
 
     protected static String base64(String value) {

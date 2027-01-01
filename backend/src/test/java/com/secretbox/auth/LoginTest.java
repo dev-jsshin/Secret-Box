@@ -24,9 +24,9 @@ class LoginTest extends ApiTestSupport {
     @Test
     @DisplayName("로그인하면 감싼 DEK를 그대로 돌려준다")
     void returnsProtectedDek() throws Exception {
-        register(EMAIL);
+        register(email);
 
-        JsonNode body = loginOk(EMAIL);
+        JsonNode body = loginOk(email);
 
         assertThat(body.get("protectedDek").asText()).isEqualTo(base64("protected-dek"));
         assertThat(body.get("accessToken").asText()).isNotBlank();
@@ -35,7 +35,7 @@ class LoginTest extends ApiTestSupport {
     @Test
     @DisplayName("authHash는 받은 값 그대로 저장하지 않는다")
     void storesAuthHashHashed() throws Exception {
-        register(EMAIL);
+        register(email);
 
         assertThat(alice().getAuthHash()).startsWith("$argon2id$").doesNotContain(AUTH_HASH);
     }
@@ -43,7 +43,7 @@ class LoginTest extends ApiTestSupport {
     @Test
     @DisplayName("KDF 파라미터가 약하면 가입을 거부한다")
     void rejectsWeakKdf() throws Exception {
-        register(EMAIL, 1)
+        register(email, 1)
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.error.code").value("WEAK_KDF_PARAMS"));
     }
@@ -51,26 +51,26 @@ class LoginTest extends ApiTestSupport {
     @Test
     @DisplayName("5번 틀리면 계정을 잠근다")
     void locksAfterFiveFailures() throws Exception {
-        register(EMAIL);
+        register(email);
 
         for (int i = 0; i < 4; i++) {
-            login(EMAIL, WRONG_HASH).andExpect(jsonPath("$.error.code").value("INVALID_CREDENTIALS"));
+            login(email, WRONG_HASH).andExpect(jsonPath("$.error.code").value("INVALID_CREDENTIALS"));
         }
         assertThat(alice().getLockedUntil()).isNull();
 
-        login(EMAIL, WRONG_HASH).andExpect(jsonPath("$.error.code").value("ACCOUNT_LOCKED"));
+        login(email, WRONG_HASH).andExpect(jsonPath("$.error.code").value("ACCOUNT_LOCKED"));
         assertThat(alice().getLockedUntil()).isAfter(Instant.now());
     }
 
     @Test
     @DisplayName("잠긴 동안에는 비밀번호가 맞아도 로그인할 수 없다")
     void rejectsCorrectPasswordWhileLocked() throws Exception {
-        register(EMAIL);
+        register(email);
         User user = alice();
         user.setLockedUntil(Instant.now().plusSeconds(60));
         users.save(user);
 
-        login(EMAIL, AUTH_HASH)
+        login(email, AUTH_HASH)
             .andExpect(status().isUnauthorized())
             .andExpect(jsonPath("$.error.code").value("ACCOUNT_LOCKED"));
     }
@@ -78,11 +78,11 @@ class LoginTest extends ApiTestSupport {
     @Test
     @DisplayName("로그인에 성공하면 실패 횟수를 지운다")
     void resetsFailureCount() throws Exception {
-        register(EMAIL);
-        login(EMAIL, WRONG_HASH);
+        register(email);
+        login(email, WRONG_HASH);
         assertThat(alice().getFailedLoginCount()).isEqualTo(1);
 
-        loginOk(EMAIL);
+        loginOk(email);
 
         assertThat(alice().getFailedLoginCount()).isZero();
     }
@@ -99,7 +99,7 @@ class LoginTest extends ApiTestSupport {
     @Test
     @DisplayName("2FA 중간 토큰으로는 API를 쓸 수 없다")
     void twoFactorTokenIsNotAccessToken() throws Exception {
-        register(EMAIL);
+        register(email);
         String token = jwtService.issueTwoFactorToken(alice().getId());
 
         mvc.perform(get("/api/v1/vault/items").header("Authorization", "Bearer " + token))
@@ -107,7 +107,7 @@ class LoginTest extends ApiTestSupport {
     }
 
     private User alice() {
-        return users.findByEmail(EMAIL).orElseThrow();
+        return users.findByEmail(email).orElseThrow();
     }
 
     private String preLoginSalt(String email) throws Exception {
