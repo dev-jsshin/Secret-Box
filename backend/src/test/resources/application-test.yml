@@ -1,0 +1,16 @@
+spring:
+  datasource:
+    url: ${TEST_DATASOURCE_URL:jdbc:postgresql://localhost:5432/secretbox_test}
+    username: ${TEST_DATASOURCE_USERNAME:secretbox}
+    password: ${TEST_DATASOURCE_PASSWORD:secretbox}
+
+server:
+  port: 0
+
+app:
+  jwt:
+    secret: test-secret-that-is-at-least-32-bytes-long
+    access-ttl-minutes: 5
+    refresh-ttl-days: 30
+  cors:
+    allowed-origin-patterns: https://*
