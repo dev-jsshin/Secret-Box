@@ -21,9 +21,9 @@ class VaultAccessTest extends ApiTestSupport {
     @Test
     @DisplayName("다른 사용자의 항목은 보거나 바꿀 수 없다")
     void isolatesUsers() throws Exception {
-        register(EMAIL);
+        register(email);
         register("bob@example.com");
-        String alice = bearer(EMAIL);
+        String alice = bearer(email);
         String bob = bearer("bob@example.com");
 
         String id = read(send(post(ITEMS).header("Authorization", alice), Map.of(
