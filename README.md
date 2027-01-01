@@ -249,10 +249,20 @@ extension/
 ### 한계 / 개발 중
 
 - ⬜ 분할 OTP input (6박스 1자리씩) 미지원
-- ⬜ auto-lock 타이머 (지금은 수동 잠금 또는 브라우저 종료)
 - ⬜ 새 비번 저장 제안 (가입 페이지 감지)
 - ⬜ 다중 password 폼 (가입 화면 등) 처리
 - ⬜ Chrome 웹스토어 패키징
+
+---
+
+## 테스트
+
+```bash
+(cd frontend && npm test)         # 암호화, TOTP
+(cd backend && ./gradlew test)    # 로그인, 토큰, 보관함 접근 권한
+```
+
+백엔드 테스트는 Postgres의 `secretbox_test` DB(계정 `secretbox` / `secretbox`)를 쓰고, 실행할 때마다 데이터를 비웁니다. 접속 정보는 `TEST_DATASOURCE_*` 환경변수로 바꿀 수 있습니다.
 
 ---
 
@@ -343,9 +353,10 @@ docker compose up -d --build backend
 
 - **마스터 로그인 2FA** (TOTP) — Google/MS Authenticator 호환. QR 등록 + 두 연속 코드 검증. 32자 single-use recovery code (사용 시 2FA 자동 비활성화).
 - **계정 잠금** — 5회 연속 로그인 실패 시 15분 잠금. 카운터는 REQUIRES_NEW 트랜잭션으로 안전 누적 (rollback 무관).
+- **로그인 시도 제한** — IP당 분당 10회, 계정당 분당 5회. 2FA 코드에도 똑같이 적용.
 - **자동 잠금** — idle 시 메모리 DEK 폐기 → 잠금 화면. 마스터 비번만으로 풀림 (서버 호출 0). 5/15/30분/안 함 + "지금 잠그기".
 - **활성 세션 관리** — 기기별 세션 목록, 개별/일괄 폐기. Device ID로 같은 기기 재로그인 시 row 누적 방지.
-- **Refresh token 회전** — 30일 유지, 사용 시마다 새 토큰 + 이전 토큰 폐기 (재사용 감지 → 모든 세션 강제 로그아웃).
+- **Refresh token 회전** — 30일 유지, 사용 시마다 새 토큰을 발급하고 이전 토큰은 폐기. 이전 토큰이 다시 쓰였을 때 전체 세션을 끊는 처리는 아직 없음.
 - **마스터 비밀번호 변경** — 새 KEK로 DEK만 다시 감쌈 (항목 재암호화 X). 다른 모든 세션 강제 로그아웃.
 - **활동 로그 (audit log)** — 로그인/2FA/세션/항목 변경 등 모든 이벤트 기록. UI에 5건 페이지네이션.
 
@@ -389,7 +400,7 @@ docker compose up -d --build backend
 │       │   └── common/       전역 예외, ApiError
 │       └── resources/
 │           ├── application.yml
-│           └── db/migration/  Flyway SQL (V1~V9)
+│           └── db/migration/  Flyway SQL (V1~V10)
 ├── frontend/                 React 18 + Vite + TS
 │   ├── Dockerfile            Vite build → nginx alpine
 │   ├── nginx.conf            정적 + /api 프록시 + HTTPS
@@ -438,7 +449,7 @@ docker compose up -d --build backend
 ## 개발 상태
 
 - ✅ Zero-knowledge architecture (KEK/DEK, Argon2id + AES-256-GCM)
-- ✅ 회원가입 / 로그인 (refresh token 회전 + 재사용 감지)
+- ✅ 회원가입 / 로그인 (refresh token 회전)
 - ✅ 5 타입 vault — 패스워드 / 보안 메모 / 카드 / WiFi / API Key
 - ✅ 항목별 TOTP (2FA 코드) — RFC 6238
 - ✅ 항목별 변경 이력 + 이전 버전 복원
@@ -455,7 +466,9 @@ docker compose up -d --build backend
 - ✅ 모바일 반응형 폴리싱 (360~768 + iOS dvh/safe-area)
 - ✅ Docker 통합 self-host (compose up + nginx HTTPS)
 - ✅ Chrome 확장 (MV3) — 인라인 자동완성 칩, TOTP 자동 입력, 1P-style URL 매칭, content script 자동 재주입
-- ⬜ Chrome 확장 — auto-lock 타이머 + 새 비번 저장 제안 + 분할 OTP input
+- ✅ Chrome 확장 자동 잠금
+- ⬜ Chrome 확장 — 새 비번 저장 제안 + 분할 OTP input
+- ⬜ refresh token 재사용 감지
 - ⬜ Chrome 확장 — 웹스토어 패키징
 - ⬜ 항목 import (Bitwarden/1Password CSV)
 - ⬜ 키보드 단축키 (Ctrl+K, N, ESC, ?)
