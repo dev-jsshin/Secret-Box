@@ -1,10 +1,36 @@
 # SecretBox
 
-> 오직 당신만 아는 비밀 보관함.
+서버도 내용을 볼 수 없는 비밀번호 관리자입니다. 웹, API 서버, Chrome 확장으로 구성되어 있고 직접 서버에 올려서 씁니다.
 
-Zero-knowledge 보안 매니저.
-서버는 마스터 비밀번호도, 저장된 평문(패스워드/메모/카드/WiFi/API 시크릿)도 절대 보지 못합니다.
-Chrome 확장으로 인라인 자동완성 + TOTP 자동 입력까지 같은 ZK 모델로 동작합니다.
+암호화와 복호화는 브라우저에서만 합니다. 서버에는 암호문만 저장되고 마스터 비밀번호는 전송하지 않습니다. 대신 마스터 비밀번호를 잊으면 복구할 수 없습니다.
+
+![보관함 화면](docs/images/vault.webp)
+
+- 비밀번호, 보안 메모, 카드, 와이파이, API 키 보관
+- 항목별 OTP 코드 표시, Chrome 확장으로 비밀번호와 OTP 자동 입력
+- 로그인 2단계 인증, 연속 실패 시 계정 잠금, 자동 잠금
+- 항목 변경 이력과 이전 버전 복원, 암호화된 파일로 백업
+- Docker Compose로 한 번에 실행
+
+기능별 설명은 [주요 기능](#주요-기능), 실행 방법은 [빠른 시작](#1-빠른-시작--docker-한-방-권장)에 있습니다.
+
+## 화면
+
+| 비밀번호 편집 | 카드 |
+|---|---|
+| ![비밀번호 편집 화면](docs/images/edit.webp) | ![카드 편집 화면](docs/images/card.webp) |
+| 강도를 확인하고 새 비밀번호를 생성합니다. | 입력한 내용이 카드 미리보기에 바로 반영됩니다. |
+
+| 와이파이 | 작동 원리 안내 |
+|---|---|
+| ![와이파이 편집 화면](docs/images/wifi.webp) | ![작동 원리 안내 화면](docs/images/how-it-works.webp) |
+| QR 코드를 스캔하면 비밀번호 입력 없이 연결됩니다. | 서버로 보내는 값과 보내지 않는 값을 로그인 화면에서 확인할 수 있습니다. |
+
+모바일에서는 아래쪽 탭으로 이동합니다.
+
+<img src="docs/images/mobile.webp" width="300" alt="모바일 보관함 화면">
+
+화면의 계정과 항목은 예시입니다.
 
 ## 아키텍처
 
@@ -343,11 +369,11 @@ docker compose up -d --build backend
 
 ### 항목 타입 (5종)
 
-- **🔑 패스워드 (login)** — 카탈로그 기반 등록 (Naver/Google/Kakao 등 25+ 브랜드 자동 매칭). 별칭으로 같은 서비스 여러 계정 구분. 항목별 TOTP (RFC 6238) 회전 코드.
-- **📄 보안 메모 (note)** — 자유 텍스트 (와이파이 비번, 보안 질문 답변, 시드 구문 등). 카드 목록에선 내용 마스킹, 클릭해 모달에서만 평문 노출.
-- **💳 카드 (card)** — 카드번호/명의/유효기간/CVV/PIN. 카드 네트워크별(Visa·MC·Amex·JCB·Discover) 자동 띄어쓰기 (4-4-4-4 또는 4-6-5). **라이브 카드 미리보기** (입력에 따라 즉시 갱신, 브랜드 색상 그라데이션).
-- **📶 WiFi (wifi)** — SSID/비번/보안 종류 (WPA3/WPA2/WPA/WEP/Open). **라이브 QR 코드 자동 생성** — 스마트폰 카메라로 즉시 연결 (`WIFI:T:WPA;S:ssid;P:pw;;` 표준).
-- **🗝️ API Key (apikey)** — 키 ID/시크릿/환경/만료일. **환경별 색상 코딩** (production=빨강, staging=노랑, development=무채). 만료 30일/7일 임박 경고.
+- **패스워드 (login)** — 카탈로그 기반 등록 (Naver/Google/Kakao 등 25+ 브랜드 자동 매칭). 별칭으로 같은 서비스 여러 계정 구분. 항목별 TOTP (RFC 6238) 회전 코드.
+- **보안 메모 (note)** — 자유 텍스트 (와이파이 비번, 보안 질문 답변, 시드 구문 등). 카드 목록에선 내용 마스킹, 클릭해 모달에서만 평문 노출.
+- **카드 (card)** — 카드번호/명의/유효기간/CVV/PIN. 카드 네트워크별(Visa·MC·Amex·JCB·Discover) 자동 띄어쓰기 (4-4-4-4 또는 4-6-5). **라이브 카드 미리보기** (입력에 따라 즉시 갱신, 브랜드 색상 그라데이션).
+- **WiFi (wifi)** — SSID/비번/보안 종류 (WPA3/WPA2/WPA/WEP/Open). **라이브 QR 코드 자동 생성** — 스마트폰 카메라로 즉시 연결 (`WIFI:T:WPA;S:ssid;P:pw;;` 표준).
+- **API Key (apikey)** — 키 ID/시크릿/환경/만료일. **환경별 색상 코딩** (production=빨강, staging=노랑, development=무채). 만료 30일/7일 임박 경고.
 
 ### 보안 / 인증
 
@@ -446,33 +472,14 @@ docker compose up -d --build backend
 
 ---
 
-## 개발 상태
+## 남은 작업
 
-- ✅ Zero-knowledge architecture (KEK/DEK, Argon2id + AES-256-GCM)
-- ✅ 회원가입 / 로그인 (refresh token 회전)
-- ✅ 5 타입 vault — 패스워드 / 보안 메모 / 카드 / WiFi / API Key
-- ✅ 항목별 TOTP (2FA 코드) — RFC 6238
-- ✅ 항목별 변경 이력 + 이전 버전 복원
-- ✅ 즐겨찾기 + 정렬 (이름/최근수정/최근추가/즐겨찾기 우선)
-- ✅ 패스워드 생성기 (popover + live-fill)
-- ✅ 보관함 백업/복원 (암호화 JSON, zero-knowledge)
-- ✅ 마스터 비밀번호 변경 (DEK 재포장)
-- ✅ 자동 잠금 + 잠금 화면 (서버 호출 없는 client-side unlock)
-- ✅ 활성 세션 목록 + 개별/일괄 폐기 + Device ID dedup
-- ✅ 마스터 로그인 2FA (TOTP) + single-use recovery
-- ✅ Rate limit + 계정 잠금 (5회 실패 시 15분, REQUIRES_NEW)
-- ✅ 활동 로그 (audit log) UI + 페이지네이션
-- ✅ 사이드바 + 모바일 탭바 (4-탭 + 더보기 시트)
-- ✅ 모바일 반응형 폴리싱 (360~768 + iOS dvh/safe-area)
-- ✅ Docker 통합 self-host (compose up + nginx HTTPS)
-- ✅ Chrome 확장 (MV3) — 인라인 자동완성 칩, TOTP 자동 입력, 1P-style URL 매칭, content script 자동 재주입
-- ✅ Chrome 확장 자동 잠금
-- ⬜ Chrome 확장 — 새 비번 저장 제안 + 분할 OTP input
-- ⬜ refresh token 재사용 감지
-- ⬜ Chrome 확장 — 웹스토어 패키징
-- ⬜ 항목 import (Bitwarden/1Password CSV)
-- ⬜ 키보드 단축키 (Ctrl+K, N, ESC, ?)
-- ⬜ 운영 자동화 (HTTPS cert 자동 갱신, 백업 cron, 모니터링)
+- Chrome 확장 — 새 비번 저장 제안 + 분할 OTP input
+- refresh token 재사용 감지
+- Chrome 확장 — 웹스토어 패키징
+- 항목 import (Bitwarden/1Password CSV)
+- 키보드 단축키 (Ctrl+K, N, ESC, ?)
+- 운영 자동화 (HTTPS cert 자동 갱신, 백업 cron, 모니터링)
 
 ---
 
