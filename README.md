@@ -171,7 +171,7 @@ docker compose up -d
 | 변경 종류 | 명령 | 소요 시간 |
 |---|---|---|
 | 프론트 코드 (`.tsx`, `.css`) | `docker compose up -d --build frontend` | ~30초 |
-| 백엔드 코드 (`.java`) | `docker compose up -d --build backend` | ~1~2분 (Gradle 빌드) |
+| 백엔드 코드 (`.java`) | `docker compose up -d --build backend` | 1-2분 (Gradle 빌드) |
 | 둘 다 | `docker compose up -d --build` | ~2분 |
 | DB 마이그레이션 추가 (`V10__*.sql`) | `docker compose up -d --build backend` | 마이그레이션 자동 적용 |
 | 의존성 추가 (`package.json`/`build.gradle`) | `docker compose build --no-cache <서비스>` | 캐시 무효화 + 풀 빌드 |
